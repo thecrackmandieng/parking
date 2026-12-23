@@ -1,26 +1,34 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-register',
-  imports: [CommonModule, FormsModule],
   standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.css']
+  styleUrl: '../login/login.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class RegisterComponent {
-  username: string = '';
-  password: string = '';
-firstname: any;
-lastname: any;
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(private authService: AuthService) {}
+  readonly error = signal('');
+  readonly form = inject(NonNullableFormBuilder).group({
+    prenom: ['', Validators.required],
+    nom: ['', Validators.required],
+    adresse: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    motDePasse: ['', [Validators.required, Validators.minLength(8)]]
+  });
 
-  onSubmit(): void {
-    // Logique pour gérer l'inscription
-    console.log('Registering user:', this.username);
-    // Vous pouvez appeler un service ici pour gérer l'inscription
+  submit(): void {
+    this.error.set('');
+    this.auth.register(this.form.getRawValue()).subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => this.error.set('Inscription impossible. Cet e-mail est peut-être déjà utilisé.')
+    });
   }
 }

@@ -1,53 +1,52 @@
-<app-header></app-header>
-
 <div class="container">
-  <h2>Liste des Parkings</h2>
+  <h2>Liste des parkings</h2>
 
   <input
-    type="text"
-    placeholder="Rechercher par nom ou localisation..."
-    [(ngModel)]="searchTerm"
+    type="search"
     class="search-input"
-  />
+    placeholder="Rechercher par nom ou localisation"
+    aria-label="Rechercher par nom ou localisation"
+    [formControl]="search"
+  >
 
   <div class="cards-wrapper">
-    <div
-      *ngFor="let parking of filteredParkings"
-      class="card"
-      [class.full]="parking.availableSpots === 0"
-      (click)="openDetails(parking)"
-    >
-      <img class="card-img" [src]="parking.imageUrl" [alt]="parking.name" />
-      <div class="card-content">
-        <h3>{{ parking.name }}</h3>
-        <p class="location">{{ parking.location }}</p>
-        <p class="spots">
-          Places disponibles : {{ parking.availableSpots }} / {{ parking.capacity }}
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modale détails + réservation -->
-  <div class="modal" *ngIf="selectedParking">
-    <div class="modal-content">
-      <span class="close" (click)="closeDetails()">&times;</span>
-      <h3>{{ selectedParking.name }}</h3>
-      <img [src]="selectedParking.imageUrl" [alt]="selectedParking.name" />
-      <p><strong>Localisation :</strong> {{ selectedParking.location }}</p>
-      <p><strong>Capacité :</strong> {{ selectedParking.capacity }}</p>
-      <p><strong>Places disponibles :</strong> {{ selectedParking.availableSpots }}</p>
-
-      <button
-        (click)="reserve()"
-        [disabled]="selectedParking.availableSpots === 0 || reservationConfirmed"
-      >
-        {{ reservationConfirmed
-          ? 'Réservé !'
-          : selectedParking.availableSpots === 0
-          ? 'Complet'
-          : 'Réserver' }}
+    @for (parking of filteredParkings(); track parking._id) {
+      <button type="button" class="card" [class.full]="parking.availableSpots === 0" (click)="open(parking)">
+        <img class="card-img" [src]="parking.image ? '/uploads/' + parking.image : 'assets/banniere.webp'" alt="">
+        <div class="card-content">
+          <h3>{{ parking.name }}</h3>
+          <p class="location">{{ parking.location }}</p>
+          <p class="spots">Libres maintenant : {{ parking.availableSpots }} / {{ parking.capacity }}</p>
+        </div>
       </button>
-    </div>
+    } @empty {
+      <p class="no-result">{{ error() || 'Aucun parking trouvé.' }}</p>
+    }
   </div>
+
+  @if (selected(); as parking) {
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="parking-name">
+      <form class="modal-content" [formGroup]="slot" (ngSubmit)="reserve(parking._id)">
+        <button type="button" class="close" aria-label="Fermer" (click)="selected.set(null)">&times;</button>
+        <h3 id="parking-name">{{ parking.name }}</h3>
+        <p>{{ parking.location }} · Capacité : {{ parking.capacity }}</p>
+
+        @if (reserved()) {
+          <p class="success" role="status">Réservation confirmée.</p>
+        } @else {
+          <label for="start">Début</label>
+          <input id="start" type="datetime-local" formControlName="startTime">
+
+          <label for="end">Fin</label>
+          <input id="end" type="datetime-local" formControlName="endTime">
+
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+
+          <button type="submit" [disabled]="slot.invalid">Réserver</button>
+        }
+      </form>
+    </div>
+  }
 </div>

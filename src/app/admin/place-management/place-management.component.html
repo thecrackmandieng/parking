@@ -1,14 +1,36 @@
-<div>
-  <h2>Place Management</h2>
-  <ul>
-    <li *ngFor="let place of places">
-      {{ place.name }} (Parking ID: {{ place.parkingId }})
-      <button (click)="deletePlace(place.id)">Delete</button>
-    </li>
-  </ul>
-  <div>
-    <input #newPlaceName placeholder="New place name">
-    <input #parkingId placeholder="Parking ID">
-    <button (click)="addPlace(newPlaceName.value, +parkingId.value); newPlaceName.value=''; parkingId.value=''">Add Place</button>
-  </div>
-</div>
+<section class="management">
+  <h2>Places</h2>
+
+  <form [formGroup]="form" (ngSubmit)="add()">
+    <input formControlName="name" placeholder="Nom de la place" aria-label="Nom de la place">
+    <select formControlName="parkingId" aria-label="Parking">
+      <option value="" disabled>Choisir un parking</option>
+      @for (parking of parkings(); track parking._id) {
+        <option [value]="parking._id">{{ parking.name }}</option>
+      }
+    </select>
+    <button type="submit" [disabled]="form.invalid">Ajouter</button>
+  </form>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <table>
+    <thead>
+      <tr><th>Place</th><th>Parking</th><th>État</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (place of places(); track place._id) {
+        <tr>
+          <td>{{ place.name }}</td>
+          <td>{{ place.parkingId?.name ?? 'Parking supprimé' }}</td>
+          <td>{{ place.isOccupied ? 'Occupée' : 'Libre' }}</td>
+          <td><button type="button" class="danger" (click)="remove(place._id)">Supprimer</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="4">Aucune place.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

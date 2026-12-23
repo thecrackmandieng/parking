@@ -1,19 +1,27 @@
 <div class="login-container">
-  <form class="login-box" (ngSubmit)="onSubmit()">
+  <form class="login-box" [formGroup]="form" (ngSubmit)="submit()">
     <h2>Inscription</h2>
 
     <label for="firstname">Prénom</label>
-    <input id="firstname" name="firstname" [(ngModel)]="firstname" required>
+    <input id="firstname" formControlName="prenom" autocomplete="given-name">
 
     <label for="lastname">Nom</label>
-    <input id="lastname" name="lastname" [(ngModel)]="lastname" required>
+    <input id="lastname" formControlName="nom" autocomplete="family-name">
 
-    <label for="username">Nom d'utilisateur</label>
-    <input id="username" name="username" [(ngModel)]="username" required>
+    <label for="address">Adresse</label>
+    <input id="address" formControlName="adresse" autocomplete="street-address">
 
-    <label for="password">Mot de passe</label>
-    <input id="password" type="password" name="password" [(ngModel)]="password" required>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" formControlName="email" autocomplete="username">
 
-    <button type="submit">S'inscrire</button>
+    <label for="password">Mot de passe (8 caractères minimum)</label>
+    <input id="password" type="password" formControlName="motDePasse" autocomplete="new-password">
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid">S'inscrire</button>
+    <p class="switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
   </form>
 </div>

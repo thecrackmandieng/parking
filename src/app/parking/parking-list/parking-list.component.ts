@@ -1,62 +1,72 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { HeaderComponent } from '../../header/header.component'; // Adjust the path as needed
-
-interface Parking {
-  id: number;
-  name: string;
-  location: string;
-  capacity: number;
-  availableSpots: number;
-  imageUrl: string;
-}
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { switchMap } from 'rxjs';
+import { Parking } from '../../models/parking.models';
+import { ParkingService } from '../../services/parking.service';
+import { ReservationService } from '../../services/reservation.service';
 
 @Component({
   selector: 'app-parking-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent],
+  imports: [ReactiveFormsModule],
   templateUrl: './parking-list.component.html',
-  styleUrls: ['./parking-list.component.css']
+  styleUrl: './parking-list.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ParkingListComponent implements OnInit {
-  parkings: Parking[] = [];
-  searchTerm: string = '';
+export class ParkingListComponent {
+  private readonly parkingService = inject(ParkingService);
+  private readonly reservationService = inject(ReservationService);
 
-  selectedParking: Parking | null = null;
-  reservationConfirmed = false;
+  readonly search = new FormControl('', { nonNullable: true });
+  readonly slot = inject(NonNullableFormBuilder).group({
+    startTime: ['', Validators.required],
+    endTime: ['', Validators.required]
+  });
 
-  ngOnInit(): void {
-    this.parkings = [
-      { id: 1, name: 'Parking A', location: 'Dakar Centre', capacity: 100, availableSpots: 12, imageUrl: '../../../assets/vb.jpg' },
-      { id: 2, name: 'Parking B', location: 'Plateau', capacity: 80, availableSpots: 0, imageUrl: '../../../assets/banniere.webp' },
-      { id: 3, name: 'Parking C', location: 'Hann', capacity: 150, availableSpots: 75, imageUrl: '../../../assets/bm.jpg' },
-      { id: 4, name: 'Parking D', location: 'Médina', capacity: 50, availableSpots: 5, imageUrl: '../../../assets/jaune.webp' },
-      { id: 5, name: 'Parking E', location: 'Médina', capacity: 50, availableSpots: 50, imageUrl: '../../../assets/jaune.webp' }
-    ];
+  readonly selected = signal<Parking | null>(null);
+  readonly reserved = signal(false);
+  readonly error = signal('');
+
+  private readonly term = toSignal(this.search.valueChanges, { initialValue: '' });
+
+  readonly filteredParkings = computed(() => {
+    const term = this.term().trim().toLowerCase();
+    return this.parkingService.parkings().filter(({ name, location }) => `${name} ${location}`.toLowerCase().includes(term));
+  });
+
+  constructor() {
+    this.parkingService.load().pipe(takeUntilDestroyed()).subscribe({
+      error: () => this.error.set('Impossible de charger les parkings.')
+    });
   }
 
-  get filteredParkings(): Parking[] {
-    if (!this.searchTerm) return this.parkings;
-    return this.parkings.filter(p =>
-      p.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      p.location.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+  open(parking: Parking): void {
+    this.slot.reset();
+    this.reserved.set(false);
+    this.error.set('');
+    this.selected.set(parking);
   }
 
-  openDetails(parking: Parking) {
-    this.selectedParking = parking;
-    this.reservationConfirmed = false;
-  }
+  reserve(parkingId: string): void {
+    const { startTime, endTime } = this.slot.getRawValue();
+    this.error.set('');
 
-  closeDetails() {
-    this.selectedParking = null;
-  }
-
-  reserve() {
-    if (this.selectedParking && this.selectedParking.availableSpots > 0) {
-      this.selectedParking.availableSpots--;
-      this.reservationConfirmed = true;
-    }
+    this.reservationService
+      .add({ parkingId, startTime: new Date(startTime).toISOString(), endTime: new Date(endTime).toISOString() })
+      .pipe(switchMap(() => {
+        this.reserved.set(true);
+        return this.parkingService.load();
+      }))
+      .subscribe({
+        error: ({ status }: HttpErrorResponse) => {
+          const messages: Record<number, string> = {
+            400: 'Créneau invalide : la fin doit être après le début, et dans le futur.',
+            409: 'Ce parking est complet sur ce créneau.'
+          };
+          this.error.set(messages[status] ?? 'Une erreur est survenue. Réessayez dans un instant.');
+        }
+      });
   }
 }

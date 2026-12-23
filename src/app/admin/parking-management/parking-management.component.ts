@@ -1,28 +1,43 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable, switchMap } from 'rxjs';
+import { ParkingService } from '../../services/parking.service';
 
 @Component({
   selector: 'app-parking-management',
+  standalone: true,
+  imports: [ReactiveFormsModule],
   templateUrl: './parking-management.component.html',
-  styleUrls: ['./parking-management.component.css']
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ParkingManagementComponent implements OnInit {
-  parkings: any[] = []; // Remplacez "any" par une interface ou un type approprié
+export class ParkingManagementComponent {
+  private readonly parkingService = inject(ParkingService);
 
-  ngOnInit(): void {
-    // Logique pour charger les parkings
-    this.parkings = [
-      { id: 1, name: 'Parking A' },
-      { id: 2, name: 'Parking B' }
-    ];
+  readonly parkings = this.parkingService.parkings;
+  readonly error = signal('');
+  readonly form = inject(NonNullableFormBuilder).group({
+    name: ['', Validators.required],
+    location: ['', Validators.required],
+    capacity: [1, [Validators.required, Validators.min(1)]]
+  });
+
+  constructor() {
+    this.reloadAfter(this.parkingService.load());
   }
 
-  addParking(name: string): void {
-    // Logique pour ajouter un parking
-    this.parkings.push({ id: this.parkings.length + 1, name });
+  add(): void {
+    this.reloadAfter(this.parkingService.add(this.form.getRawValue()));
+    this.form.reset();
   }
 
-  deleteParking(id: number): void {
-    // Logique pour supprimer un parking
-    this.parkings = this.parkings.filter(parking => parking.id !== id);
+  remove(id: string): void {
+    this.reloadAfter(this.parkingService.remove(id));
+  }
+
+  private reloadAfter(action: Observable<unknown>): void {
+    this.error.set('');
+    action.pipe(switchMap(() => this.parkingService.load())).subscribe({
+      error: () => this.error.set("L'opération a échoué. Réessayez dans un instant.")
+    });
   }
 }

@@ -1,39 +1,32 @@
-<app-header></app-header>
-<app-sidebar></app-sidebar>
-
 <div class="dashboard-container">
-  <h2>Admin Dashboard</h2>
+  <h2>Tableau de bord</h2>
 
-  <div class="cards-wrapper">
-    <div class="card">
-      <i class="fa-solid fa-calendar-check card-icon"></i>
-      <h3>{{ numberOfReservations }}</h3>
-      <p>Réservations</p>
+  @if (view(); as view) {
+    <div class="cards-wrapper">
+      <div class="card">
+        <i class="fa-solid fa-calendar-check card-icon" aria-hidden="true"></i>
+        <h3>{{ view.stats.numberOfReservations }}</h3>
+        <p>Réservations</p>
+      </div>
+
+      <div class="card">
+        <i class="fa-solid fa-map-marker-alt card-icon" aria-hidden="true"></i>
+        <h3>{{ view.stats.availableSpots }}</h3>
+        <p>Places libres</p>
+      </div>
+
+      <div class="card">
+        <i class="fa-solid fa-car card-icon" aria-hidden="true"></i>
+        <h3>{{ view.stats.numberOfParkings }}</h3>
+        <p>Parkings</p>
+      </div>
     </div>
 
-    <div class="card">
-      <i class="fa-solid fa-map-marker-alt card-icon"></i>
-      <h3>{{ availableSpots }}</h3>
-      <p>Places disponibles</p>
+    <h3>Réservations de la semaine</h3>
+    <div class="chart-wrapper">
+      <canvas baseChart type="line" [data]="view.chart" [options]="chartOptions"></canvas>
     </div>
-
-    <div class="card">
-      <i class="fa-solid fa-car card-icon"></i>
-      <h3>{{ numberOfParkings }}</h3>
-      <p>Parkings</p>
-    </div>
-  </div>
-
-  <div class="chart-wrapper" style="margin-top: 40px;">
-  <h3>Historique des réservations</h3>
-  <canvas
-    baseChart
-    [datasets]="lineChartData"
-    [labels]="lineChartLabels"
-    [options]="lineChartOptions"
-    [legend]="lineChartLegend"
-    [type]="lineChartType">
-  </canvas>
-</div>
-
+  } @else if (view() === null) {
+    <p class="error" role="alert">Impossible de charger les statistiques.</p>
+  }
 </div>

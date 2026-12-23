@@ -1,27 +1,36 @@
-# ParkingAppClient
+# Parking : interface web
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.11.
+Application de réservation de places de parking, avec un espace client et un espace administrateur.
 
-## Development server
+L'interface consomme l'API développée dans un dépôt séparé : [packing-backend](https://github.com/thecrackmandieng/packing-backend).
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Fonctionnalités
 
-## Code scaffolding
+- **Client :** liste des parkings, recherche par nom ou par quartier, réservation sur un créneau, suivi et annulation de ses réservations
+- **Administrateur :** statistiques, gestion des parkings, des places et des réservations
+- Inscription et connexion par jeton JWT, avec retour à la connexion quand la session expire
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Technique
 
-## Build
+- Angular 18, TypeScript, Chart.js
+- Composants autonomes en `OnPush`, état géré avec les Signals, Reactive Forms
+- Jeton ajouté aux requêtes par un intercepteur ; les droits sont vérifiés par l'API
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Lancer le projet
 
-## Running unit tests
+Démarrer d'abord l'API sur le port 3000, puis :
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+```bash
+npm ci
+npm start
+```
 
-## Running end-to-end tests
+L'application est disponible sur http://localhost:4200.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+En développement, `proxy.conf.json` redirige `/api` et `/uploads` vers l'API.
 
-## Further help
+## Tests
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+```bash
+npm test
+```

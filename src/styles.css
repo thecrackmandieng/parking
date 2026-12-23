@@ -1,1 +1,61 @@
-/* You can add global styles to this file, and also import other style files */
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #2c3e50;
+  background-color: #f4f6f8;
+}
+
+.error {
+  color: #c0392b;
+}
+
+/* Pages de gestion : parkings, places, réservations */
+.management {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.management table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.management th,
+.management td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #dfe6e9;
+}
+
+.management form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.management input,
+.management select {
+  padding: 10px;
+  border: 1px solid #bdc3c7;
+  border-radius: 6px;
+}
+
+.management button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #0b63ce;
+  color: #fff;
+  cursor: pointer;
+}
+
+.management button.danger {
+  background-color: #c0392b;
+}
+
+.management button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

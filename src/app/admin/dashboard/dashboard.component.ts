@@ -1,35 +1,36 @@
-import { Component } from '@angular/core';
-import { NgChartsModule } from 'ng2-charts';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ChartConfiguration } from 'chart.js';
-import { HeaderComponent } from '../../header/header.component';
-import { SidebarComponent } from '../../sidebar/sidebar.component';
+import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { DashboardService } from '../../services/dashboard.service';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [HeaderComponent, SidebarComponent, NgChartsModule],
+  imports: [BaseChartDirective],
+  providers: [provideCharts(withDefaultRegisterables())],
   templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.css']
+  styleUrl: './dashboard.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardComponent {
-  numberOfReservations = 120;
-  availableSpots = 45;
-  numberOfParkings = 8;
+  private readonly dashboard = inject(DashboardService);
 
-  lineChartData = [
-    { data: [10, 20, 30, 25, 40, 60, 75], label: 'Réservations hebdo' }
-  ];
-
-  lineChartLabels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  lineChartOptions: ChartConfiguration<'line'>['options'] = {
-    responsive: true
+  readonly chartOptions: ChartConfiguration<'line'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
   };
-  lineChartLegend = true;
-  lineChartType: 'line' = 'line';
-  lineChartColors = [
-    {
-      borderColor: '#2980b9',
-      backgroundColor: 'rgba(41, 128, 185, 0.2)',
-    }
-  ];
+
+  /** undefined : chargement en cours ; null : échec. */
+  readonly view = toSignal(
+    forkJoin({ stats: this.dashboard.stats$, weekly: this.dashboard.weeklyReservations$ }).pipe(
+      map(({ stats, weekly }) => ({
+        stats,
+        chart: { labels: weekly.labels, datasets: [{ data: weekly.data, label: 'Réservations', borderColor: '#2980b9' }] }
+      })),
+      catchError(() => of(null))
+    )
+  );
 }
