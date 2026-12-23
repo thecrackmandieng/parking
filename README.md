@@ -1,27 +1,29 @@
-# ParkingAppClient
+# Parking : interface web
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.11.
+Maquette fonctionnelle d'une application de réservation de places de parking, avec un espace client et un espace administrateur.
 
-## Development server
+L'interface utilise des données de démonstration. Elle n'est pas encore reliée à l'API, développée dans un dépôt séparé : [packing-backend](https://github.com/thecrackmandieng/packing-backend).
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Fonctionnalités
 
-## Code scaffolding
+- **Client :** liste des parkings, recherche par nom ou par quartier, détail et réservation d'une place
+- **Administrateur :** tableau de bord, gestion des parkings, des places et des réservations
+- Accès à l'espace administrateur contrôlé par un guard selon le rôle
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Technique
 
-## Build
+Angular 18, TypeScript, Chart.js
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Lancer le projet
 
-## Running unit tests
+```bash
+npm ci
+npm start
+```
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+L'application est disponible sur http://localhost:4200.
 
-## Running end-to-end tests
+## Limites connues
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- La connexion utilise des comptes de démonstration écrits dans le code ; elle ne protège aucune donnée réelle.
+- L'inscription n'enregistre pas encore de compte.
