@@ -1,28 +1,47 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable, switchMap } from 'rxjs';
+import { Place } from '../../models/parking.models';
+import { ParkingService } from '../../services/parking.service';
+import { PlaceService } from '../../services/place.service';
 
 @Component({
   selector: 'app-place-management',
+  standalone: true,
+  imports: [ReactiveFormsModule],
   templateUrl: './place-management.component.html',
-  styleUrls: ['./place-management.component.css']
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class PlaceManagementComponent implements OnInit {
-  places: any[] = []; // Remplacez "any" par une interface ou un type approprié
+export class PlaceManagementComponent {
+  private readonly parkingService = inject(ParkingService);
+  private readonly placeService = inject(PlaceService);
 
-  ngOnInit(): void {
-    // Logique pour charger les places
-    this.places = [
-      { id: 1, name: 'Place 1', parkingId: 1 },
-      { id: 2, name: 'Place 2', parkingId: 1 }
-    ];
+  readonly parkings = this.parkingService.parkings;
+  readonly places = signal<readonly Place[]>([]);
+  readonly error = signal('');
+  readonly form = inject(NonNullableFormBuilder).group({
+    name: ['', Validators.required],
+    parkingId: ['', Validators.required]
+  });
+
+  constructor() {
+    this.reloadAfter(this.parkingService.load());
   }
 
-  addPlace(name: string, parkingId: number): void {
-    // Logique pour ajouter une place
-    this.places.push({ id: this.places.length + 1, name, parkingId });
+  add(): void {
+    this.reloadAfter(this.placeService.add(this.form.getRawValue()));
+    this.form.controls.name.reset();
   }
 
-  deletePlace(id: number): void {
-    // Logique pour supprimer une place
-    this.places = this.places.filter(place => place.id !== id);
+  remove(id: string): void {
+    this.reloadAfter(this.placeService.remove(id));
+  }
+
+  private reloadAfter(action: Observable<unknown>): void {
+    this.error.set('');
+    action.pipe(switchMap(() => this.placeService.places$)).subscribe({
+      next: (places) => this.places.set(places),
+      error: () => this.error.set("L'opération a échoué. Réessayez dans un instant.")
+    });
   }
 }

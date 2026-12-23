@@ -1,14 +1,18 @@
-<!-- login.component.html -->
 <div class="login-container">
-  <form class="login-box" (ngSubmit)="onSubmit()">
+  <form class="login-box" [formGroup]="form" (ngSubmit)="submit()">
     <h2>Connexion</h2>
 
-    <label for="username">Nom d'utilisateur</label>
-    <input id="username" name="username" [(ngModel)]="username" required>
+    <label for="email">E-mail</label>
+    <input id="email" type="email" formControlName="email" autocomplete="username">
 
     <label for="password">Mot de passe</label>
-    <input id="password" type="password" name="password" [(ngModel)]="password" required>
+    <input id="password" type="password" formControlName="motDePasse" autocomplete="current-password">
 
-    <button type="submit">Se connecter</button>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid">Se connecter</button>
+    <p class="switch">Pas de compte ? <a routerLink="/register">S'inscrire</a></p>
   </form>
 </div>

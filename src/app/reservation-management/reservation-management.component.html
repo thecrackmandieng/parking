@@ -1,0 +1,31 @@
+<section class="management">
+  <h2>Réservations</h2>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <table>
+    <thead>
+      <tr><th>Parking</th><th>Client</th><th>Début</th><th>Fin</th><th>Statut</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (reservation of reservations(); track reservation._id) {
+        <tr>
+          <td>{{ reservation.parking?.name ?? 'Parking supprimé' }}</td>
+          <td>{{ reservation.user?.prenom }} {{ reservation.user?.nom }}</td>
+          <td>{{ reservation.startTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ reservation.endTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ statusLabels[reservation.status] }}</td>
+          <td>
+            @if (reservation.status === 'active') {
+              <button type="button" class="danger" (click)="cancel(reservation._id)">Annuler</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6">Aucune réservation.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

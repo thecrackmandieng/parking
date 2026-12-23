@@ -1,41 +1,33 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-login',
-  imports: [CommonModule, FormsModule],
   standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css']
+  styleUrl: './login.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LoginComponent {
-  username: string = '';
-  password: string = '';
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(private authService: AuthService, private router: Router) {}
+  readonly error = signal('');
+  readonly form = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email]],
+    motDePasse: ['', Validators.required]
+  });
 
-  onSubmit(): void {
-    this.authService.login(this.username, this.password).subscribe({
-      next: (response) => {
-        if (response.isAuthenticated) {
-          console.log('Connexion réussie');
-          // Redirigez en fonction du rôle de l'utilisateur
-          if (response.role === 'admin') {
-            this.router.navigate(['admin/dashboard']); // Route pour les administrateurs
-          } else {
-            this.router.navigate(['/parking']); // Route pour les clients
-          }
-        } else {
-          console.log('Échec de la connexion');
-          // Gérez l'échec de la connexion, par exemple, affichez un message d'erreur
-        }
-      },
-      error: (error) => {
-        console.error('Erreur de connexion', error);
-      }
+  submit(): void {
+    this.error.set('');
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: ({ role }) => this.router.navigate([role === 'admin' ? '/admin' : '/parking']),
+      error: ({ status }: HttpErrorResponse) =>
+        this.error.set(status === 401 ? 'E-mail ou mot de passe incorrect.' : 'Connexion impossible. Réessayez dans un instant.')
     });
   }
 }

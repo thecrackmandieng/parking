@@ -1,56 +1,37 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable, tap } from 'rxjs';
+import { Account, Credentials, Session } from '../models/parking.models';
 
-@Injectable({
-  providedIn: 'root'
-})
+const STORAGE_KEY = 'parking.session';
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private users = [
-    { username: 'client', password: 'client123', role: 'client' },
-    { username: 'admin', password: 'admin123', role: 'admin' }
-  ];
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly currentSession = signal<Session | null>(
+    JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+  );
 
-  login(username: string, password: string): Observable<{ isAuthenticated: boolean, role?: string }> {
-    const user = this.users.find(u => u.username === username && u.password === password);
+  readonly session = this.currentSession.asReadonly();
 
-    if (user) {
-      return of({ isAuthenticated: true, role: user.role }).pipe(
-        tap(() => {
-          console.log('Utilisateur authentifié');
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('userRole', user.role);
-          }
-        })
-      );
-    } else {
-      return of({ isAuthenticated: false }).pipe(
-        tap(() => {
-          console.log('Échec de l\'authentification');
-        })
-      );
-    }
+  login(credentials: Credentials): Observable<Session> {
+    return this.http.post<Session>('/api/auth/login', credentials).pipe(
+      tap((session) => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+        this.currentSession.set(session);
+      })
+    );
+  }
+
+  register(account: Account): Observable<unknown> {
+    return this.http.post('/api/auth/register', account);
   }
 
   logout(): void {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('isLoggedIn');
-      localStorage.removeItem('userRole');
-    }
-  }
-
-  isLoggedIn(): boolean {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('isLoggedIn') === 'true';
-    }
-    return false;
-  }
-
-  getUserRole(): string | null {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('userRole');
-    }
-    return null;
+    localStorage.removeItem(STORAGE_KEY);
+    this.currentSession.set(null);
+    this.router.navigate(['/login']);
   }
 }
